@@ -7,8 +7,8 @@
   "gemini_cache": null,
   "knowledge_base": null,
   "lc_agent_type": "",
-  "llm": "gemini/gemini-2.5-flash",
-  "llm_provider": "Google",
+  "llm": "anthropic/claude-sonnet-5-5",
+  "llm_provider": "Anthropic",
   "max_iterations": 3,
   "max_tokens": 0,
   "memory_type": "Buffer Memory",
@@ -24,7 +24,7 @@
     "type": "human"
    }
   ],
-  "modified": "2026-01-31 13:19:42.309534",
+  "modified": "2026-12-02 22:30:19.139266",
   "name": "Chatbot Prompt Generator",
   "output_schema": null,
   "temperature": 0.7,
