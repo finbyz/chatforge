@@ -265,3 +265,8 @@ fixtures = [
         ],
     }
 ]
+# Tools for Flow agents (FinByzAI hub)
+flow_tools = [
+	"chatforge.chatbot.flow_tools.create_crm_lead",
+	"chatforge.chatbot.flow_tools.create_chatbot_lead",
+]
