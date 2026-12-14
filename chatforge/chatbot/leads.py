@@ -331,9 +331,13 @@ def check_contact(full_name, email):
 # ── the leads ─────────────────────────────────────────────────────────────────
 
 
-def save_crm_lead(full_name, email, company_name="", phone="", summary="", conversation=None, trail=None):
+def save_crm_lead(
+    full_name, email, company_name="", phone="", summary="", conversation=None, trail=None, fill_existing=True
+):
     """Create or update the ERPNext Lead. Returns a dict with a message for the visitor.
-    `trail` is an extra reference for the note, such as a Flow session."""
+    `trail` is an extra reference for the note, such as a Flow session. With `fill_existing`
+    off, a Lead that already exists only gets the note: a visitor who knows someone's email
+    must not be able to change that Lead's phone or company."""
     if not frappe.db.exists("DocType", "Lead"):
         return _refusal(
             "Lead doctype not available on this site",
@@ -360,9 +364,9 @@ def save_crm_lead(full_name, email, company_name="", phone="", summary="", conve
     if existing:
         lead = frappe.get_doc("Lead", existing)
         _append_note(lead, note)
-        if phone and not lead.mobile_no:
+        if fill_existing and phone and not lead.mobile_no:
             lead.mobile_no = phone
-        if company_name and not lead.company_name:
+        if fill_existing and company_name and not lead.company_name:
             lead.company_name = company_name
         lead.save(ignore_permissions=True)
     else:

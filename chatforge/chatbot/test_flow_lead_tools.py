@@ -52,6 +52,35 @@ class TestFlowLeadTools(IntegrationTestCase):
 		self.assertEqual(save.call_count, flow_tools.MAX_PER_SESSION)
 		self.assertEqual(result["error"], "Too many leads in this chat")
 
+	def test_refused_input_does_not_use_up_the_allowance(self):
+		session = ctx()
+		for _ in range(flow_tools.MAX_PER_SESSION + 2):
+			self.assertFalse(flow_tools.create_crm_lead.func("Flow Test", "not-an-email", ctx=session)["success"])
+		with patch.object(leads, "save_crm_lead", return_value={"success": True}) as save:
+			flow_tools.create_crm_lead.func("Flow Test", EMAIL, ctx=session)
+		save.assert_called_once()
+
+	def test_the_whole_site_has_a_daily_cap_across_chats(self):
+		with (
+			patch.object(leads, "save_crm_lead", return_value={"success": True}) as save,
+			patch.object(frappe, "conf", frappe._dict({"chatforge_flow_leads_per_day": 2})),
+			patch.object(frappe.cache, "get", side_effect=lambda key: 2 if "_day:" in (key.decode() if isinstance(key, bytes) else str(key)) else 0),
+		):
+			result = flow_tools.create_crm_lead.func("Flow Test", EMAIL, ctx=ctx())
+		save.assert_not_called()
+		self.assertEqual(result["error"], "Too many leads in this chat")
+
+	def test_a_visitor_cannot_change_an_existing_leads_phone_or_company(self):
+		email = f"exists-{frappe.generate_hash(length=6)}-{EMAIL}"
+		lead = frappe.get_doc({"doctype": "Lead", "lead_name": "Existing Person", "email_id": email}).insert()
+		with patch.object(leads, "notify_sales"):
+			result = flow_tools.create_crm_lead.func("Someone Else", email, "Evil Corp", "+919999999999", "hi", ctx=ctx())
+		self.assertTrue(result["existing"], result)
+		lead.reload()
+		self.assertFalse(lead.mobile_no)
+		self.assertNotEqual(lead.company_name, "Evil Corp")
+		self.assertEqual(len(lead.notes), 1)
+
 	def test_runs_as_guest(self):
 		frappe.set_user("Guest")
 		try:

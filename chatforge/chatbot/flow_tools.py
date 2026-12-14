@@ -11,19 +11,35 @@ from typing import Annotated
 
 import frappe
 from frappe.flow import tool
+from frappe.utils import cint
 
 from chatforge.chatbot import leads
 
 MAX_PER_SESSION = 3
 SESSION_TTL = 24 * 3600
+# A visitor can open many chats, so the whole site also has a daily cap. Site config
+# `chatforge_flow_leads_per_day` changes it.
+DEFAULT_PER_DAY = 100
 
 
-def _over_session_limit(ctx) -> bool:
-	key = frappe.cache.make_key(f"chatforge_flow_leads:{ctx.session_id}")
-	count = frappe.cache.incrby(key, 1)
-	if count == 1:
-		frappe.cache.expire(key, SESSION_TTL)
-	return count > MAX_PER_SESSION
+def _keys(ctx) -> tuple[str, str]:
+	return (
+		frappe.cache.make_key(f"chatforge_flow_leads:{ctx.session_id}"),
+		frappe.cache.make_key(f"chatforge_flow_leads_day:{frappe.utils.today()}"),
+	)
+
+
+def _over_limit(ctx) -> bool:
+	session_key, day_key = _keys(ctx)
+	per_day = cint(frappe.conf.get("chatforge_flow_leads_per_day") or DEFAULT_PER_DAY)
+	return cint(frappe.cache.get(session_key)) >= MAX_PER_SESSION or cint(frappe.cache.get(day_key)) >= per_day
+
+
+def _count(ctx) -> None:
+	"""Count a lead that was saved. Refused input does not use up the visitor's allowance."""
+	for key, ttl in zip(_keys(ctx), (SESSION_TTL, 2 * SESSION_TTL), strict=True):
+		if frappe.cache.incrby(key, 1) == 1:
+			frappe.cache.expire(key, ttl)
 
 
 def _limited():
@@ -51,11 +67,14 @@ def create_crm_lead(
 	"""Create a CRM Lead (source Chatbot) from this chat, once you have the visitor's name
 	and email. If a Lead already has that email or phone, the note is added to it instead
 	of making a duplicate. The sales team is notified. Show the visitor the returned message."""
-	if _over_session_limit(ctx):
+	if _over_limit(ctx):
 		return _limited()
-	return leads.save_crm_lead(
-		full_name, email, company_name, phone, summary, trail=f"Flow session: {ctx.session_id}"
+	result = leads.save_crm_lead(
+		full_name, email, company_name, phone, summary, trail=f"Flow session: {ctx.session_id}", fill_existing=False
 	)
+	if result.get("success"):
+		_count(ctx)
+	return result
 
 
 @tool
@@ -68,6 +87,9 @@ def create_chatbot_lead(
 ) -> dict:
 	"""Save the visitor as a Chatbot Lead, once you have their name and email. Show the
 	visitor the returned message."""
-	if _over_session_limit(ctx):
+	if _over_limit(ctx):
 		return _limited()
-	return leads.save_chatbot_lead(full_name, email, company_name)
+	result = leads.save_chatbot_lead(full_name, email, company_name)
+	if result.get("success"):
+		_count(ctx)
+	return result
