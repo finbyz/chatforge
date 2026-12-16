@@ -260,7 +260,8 @@ def find_existing_lead(email, phone):
 
     A phone number shared by several Leads (a placeholder such as +919876543210 is on
     four Leads of the dev site) says nothing about who the visitor is, so it matches
-    only when exactly one Lead has it.
+    only when exactly one Lead has it, and only a Lead with no email: a Lead with another
+    email is another person, and their record must not get this visitor's chat.
     """
     lead = frappe.db.get_value("Lead", {"email_id": email}, "name", order_by="creation desc")
     if lead or not phone:
@@ -270,7 +271,10 @@ def find_existing_lead(email, phone):
     for field in PHONE_FIELDS:
         if meta.has_field(field):
             matches.update(frappe.get_all("Lead", filters={field: phone}, pluck="name", limit=2))
-    return matches.pop() if len(matches) == 1 else None
+    if len(matches) != 1:
+        return None
+    lead = matches.pop()
+    return None if frappe.db.get_value("Lead", lead, "email_id") else lead
 
 
 def notify_sales(lead, existing):
