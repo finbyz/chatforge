@@ -458,8 +458,6 @@ def save_message_batch(session_name, messages):
 
 KB_RESULTS = 5
 KB_RESULT_CHARS = 1500
-# the FinByzAI hub's website base, filled from the finbyz.tech sitemap (TASK41808)
-FLOW_KNOWLEDGE_BASE = "FinByz website"
 MAX_TOOL_ROUNDS = 4
 
 
@@ -506,9 +504,19 @@ def _system_prompt(agent_doc):
 
 def _knowledge_source():
     """Where the chatbot reads its facts: site config `chatforge_knowledge_source`, "flow" for the
-    FinByzAI hub's Flow knowledge base, anything else (the default) for the AI Agent's own
+    FinByzAI hub's Flow knowledge base named in `chatforge_flow_knowledge_base`, anything else (the default) for the AI Agent's own
     Knowledge Base. A config switch, so it can be turned back at once without a deploy."""
     return (frappe.conf.get("chatforge_knowledge_source") or "").strip().lower()
+
+
+def _flow_knowledge_base():
+    """Name of the Flow knowledge base to search: site config `chatforge_flow_knowledge_base`.
+    No default, so each site points at its own base. None when it is not set."""
+    return (frappe.conf.get("chatforge_flow_knowledge_base") or "").strip() or None
+
+
+def _use_flow():
+    return _knowledge_source() == "flow" and bool(_flow_knowledge_base())
 
 
 def _search_passages(agent_doc, search):
@@ -516,11 +524,11 @@ def _search_passages(agent_doc, search):
 
     With the Flow source, a failed search falls back to the agent's Knowledge Base, so the
     visitor still gets an answer."""
-    if _knowledge_source() == "flow":
+    if _use_flow():
         try:
             from finbyzai.hub import flow_bridge
 
-            hits = flow_bridge.knowledge_search([FLOW_KNOWLEDGE_BASE], search, KB_RESULTS)
+            hits = flow_bridge.knowledge_search([_flow_knowledge_base()], search, KB_RESULTS)
             return [(h.get("url") or "", h.get("text") or "") for h in hits]
         except Exception:
             frappe.log_error(
@@ -538,7 +546,7 @@ def _search_passages(agent_doc, search):
 
 def _kb_context(agent_doc, query, chat_history):
     """Knowledge Base results for this message, as a note for the model (None without a KB)."""
-    if not agent_doc.knowledge_base and _knowledge_source() != "flow":
+    if not agent_doc.knowledge_base and not _use_flow():
         return None
     search = query
     if len(query.split()) < 6:
