@@ -1,9 +1,9 @@
 [project]
 name = "chatforge"
 authors = [
-    { name = "Mukesh Variyani", email = "info@finbyz.tech"}
+    { name = "FinByz Tech Pvt Ltd", email = "info@finbyz.tech"}
 ]
-description = "AI chatbot"
+description = "Website AI chatbot for Frappe and ERPNext, built on FinByzAI"
 requires-python = ">=3.14"
 readme = "README.md"
 dynamic = ["version"]

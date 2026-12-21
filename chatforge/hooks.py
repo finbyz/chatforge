@@ -1,25 +1,25 @@
 app_name = "chatforge"
-app_title = "Chatbot Saas"
-app_publisher = "finbyz"
-app_description = "A multi tenent chatbot SaaS"
+app_title = "Chatforge"
+app_publisher = "FinByz Tech Pvt Ltd"
+app_description = "Website AI chatbot for Frappe and ERPNext: answers from your knowledge base, saves leads, embeds on any site. Runs on FinByzAI."
 app_email = "info@finbyz.tech"
 app_license = "gpl-3.0"
 
 # Apps
 # ------------------
 
-# required_apps = []
 
 # Each item in the list will be shown as an app in the apps page
-# add_to_apps_screen = [
-# 	{
-# 		"name": "chatforge",
-# 		"logo": "/assets/chatforge/logo.png",
-# 		"title": "Chatbot Saas",
-# 		"route": "/chatforge",
-# 		"has_permission": "chatforge.api.permission.has_app_permission"
-# 	}
-# ]
+required_apps = ["frappe/erpnext", "finbyz/finbyzai"]
+
+add_to_apps_screen = [
+	{
+		"name": "chatforge",
+		"logo": "/assets/chatforge/images/chatforge-logo.svg",
+		"title": "Chatforge",
+		"route": "/app/chatbot-settings",
+	}
+]
 
 # Includes in <head>
 # ------------------
