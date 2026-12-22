@@ -444,7 +444,13 @@ def save_message_batch(session_name, messages):
                 msg["sender"], msg["content"], now,
                 session_name, "messages", "Conversation"
             ))
-            
+
+        # the Conversation list is sorted by modified: bring a chat with new messages to the top
+        if messages:
+            frappe.db.sql(
+                "UPDATE `tabConversation` SET modified = %s WHERE name = %s", (now, session_name)
+            )
+
         frappe.db.commit()
     except Exception as e:
         # Truncate error for Error Log Title field (140 char limit fallback)
