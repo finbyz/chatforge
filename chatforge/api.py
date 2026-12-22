@@ -476,12 +476,26 @@ def call_ai_agent(config, query, session_id=None, chat_history=None):
 def _reply_deltas(config, query, session_id=None, chat_history=None):
     """Yield the reply as it is written.
 
+    With the direct engine switched on (see _direct_engine) that writes the reply. Otherwise,
+    or when it fails before the first word, the AI Agent paths below do.
+
     Fast path: search the Knowledge Base first and give the results to the model, so a
     normal reply is one model call instead of two (decide to search, then answer), and
     stream the model's text. If anything fails before the first word, fall back to the
     AI Agent's own loop (_call_ai_agent_legacy) so the visitor still gets an answer.
     """
     started = False
+    direct = _direct_engine()
+    if direct:
+        try:
+            for delta in direct.stream_reply(config, query, session_id, chat_history):
+                started = True
+                yield delta
+            return
+        except Exception:
+            if started:
+                raise
+            frappe.log_error(f"Chatbot direct reply failed, using the AI Agent\n{frappe.get_traceback()}", "Chatbot SaaS")
     try:
         for delta in _stream_reply(config, query, session_id, chat_history):
             started = True
@@ -491,6 +505,20 @@ def _reply_deltas(config, query, session_id=None, chat_history=None):
             raise
         frappe.log_error(f"Chatbot fast path failed, using the agent loop\n{frappe.get_traceback()}", "Chatbot SaaS")
         yield _call_ai_agent_legacy(config, query, session_id=session_id, chat_history=chat_history)
+
+
+def _direct_engine():
+    """chatforge.flow_jobs.website_bot when site config `chatforge_reply_engine` is "direct", else
+    None. That module writes the reply without the AI Agent doctype and logs its cost; the AI
+    Agent path below stays as the fallback. A config switch, so it can be turned back at once."""
+    if (frappe.conf.get("chatforge_reply_engine") or "").strip().lower() != "direct":
+        return None
+    try:
+        from chatforge.flow_jobs import website_bot
+    except Exception:
+        frappe.log_error(f"Chatbot direct reply cannot be loaded\n{frappe.get_traceback()}", "Chatbot SaaS")
+        return None
+    return website_bot
 
 
 def _agent_supports_fast_path(agent_doc):
