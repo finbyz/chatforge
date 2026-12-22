@@ -525,6 +525,22 @@ def _use_flow():
     return _knowledge_source() == "flow" and bool(_flow_knowledge_base())
 
 
+def knowledge_users():
+    """The chatbots that read the Flow knowledge base, for FinByzAI Studio (hook finbyzai_knowledge_users).
+    `old_agent` names the AI Agent that writes the replies."""
+    flow_base = _flow_knowledge_base() if _use_flow() else None
+    return [
+        {
+            "knowledge_base": flow_base,
+            "title": bot.bot_name or bot.name,
+            "kind": "Website chatbot",
+            "enabled": bot.enabled,
+            "old_agent": bot.ai_agent,
+        }
+        for bot in frappe.get_all("Chatbot Settings", fields=["name", "bot_name", "enabled", "ai_agent"])
+    ]
+
+
 def _search_passages(agent_doc, search):
     """(url, text) passages for `search`, or None when there is nowhere to search.
 

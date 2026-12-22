@@ -12,6 +12,9 @@ app_license = "gpl-3.0"
 # Each item in the list will be shown as an app in the apps page
 required_apps = ["frappe/erpnext", "finbyz/finbyzai"]
 
+# FinByzAI Studio shows, on each knowledge base, what reads it
+finbyzai_knowledge_users = ["chatforge.api.knowledge_users"]
+
 add_to_apps_screen = [
 	{
 		"name": "chatforge",

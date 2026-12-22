@@ -67,3 +67,11 @@ class TestKnowledgeSource(UnitTestCase):
 
     def test_no_base_anywhere_gives_no_note(self):
         self.assertIsNone(api._kb_context(_agent(kb=None), "What do you do?", []))
+
+    def test_studio_is_told_which_base_each_chatbot_reads(self):
+        bot = frappe._dict(name="CBS-1", bot_name="Bot", enabled=1, ai_agent="Old Agent")
+        with patch.object(frappe, "get_all", return_value=[bot]):
+            with patch.object(api, "_use_flow", return_value=True), patch.object(api, "_flow_knowledge_base", return_value="Base"):
+                self.assertEqual(api.knowledge_users()[0]["knowledge_base"], "Base")
+            with patch.object(api, "_use_flow", return_value=False):
+                self.assertIsNone(api.knowledge_users()[0]["knowledge_base"])
