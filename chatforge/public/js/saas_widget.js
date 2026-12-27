@@ -184,7 +184,7 @@
                         <div class="saas-header-info">
                             <div class="saas-bot-avatar" id="saas-bot-avatar">🤖</div>
                             <div class="saas-bot-details">
-                                <h4 id="saas-bot-name">${this.config.botName}</h4>
+                                <h4 id="saas-bot-name">${this.escapeHtml(this.config.botName)}</h4>
                                 <div class="saas-bot-status">Online</div>
                             </div>
                         </div>
@@ -448,7 +448,7 @@
                 fullUrl = this.config.host + fullUrl;
             }
 
-            const imgHtml = `<img src="${fullUrl}" alt="${this.config.botName}" />`;
+            const imgHtml = `<img src="${this.escapeHtml(fullUrl)}" alt="${this.escapeHtml(this.config.botName)}" />`;
             this.elements.botAvatar.innerHTML = imgHtml;
         }
 
@@ -950,7 +950,14 @@
         escapeHtml(text) {
             const div = document.createElement('div');
             div.textContent = text;
-            return div.innerHTML;
+            // quotes too: the result is also used inside HTML attributes
+            return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        isSafeUrl(url) {
+            // web, mail and phone links, or a link without a scheme (never javascript:, data:)
+            const clean = url.replace(/[\u0000-\u0020]/g, '');
+            return /^(https?|mailto|tel):/i.test(clean) || !/^[a-z][a-z0-9+.-]*:/i.test(clean);
         }
 
         renderMarkdown(text) {
@@ -971,12 +978,12 @@
             // Code blocks: ```code```
             html = html.replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>');
 
-            // Markdown links: [text](url) - must come before plain URL detection
-            html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
-
-            // Auto-link plain URLs that are NOT already inside an href
-            // Match URLs that are not preceded by href=" or > (meaning already in a link)
-            html = html.replace(/(?<!href="|>)(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+            // Markdown links [text](url) and plain URLs, in one pass so that no link is made
+            // inside another link's href
+            html = html.replace(/\[([^\]]+)\]\(([^)]+)\)|(https?:\/\/[^\s<]+)/g, (match, label, url, plain) => {
+                if (plain) return `<a href="${plain}" target="_blank" rel="noopener">${plain}</a>`;
+                return this.isSafeUrl(url) ? `<a href="${url}" target="_blank" rel="noopener">${label}</a>` : label;
+            });
 
             // Bullet points: lines starting with * or - or •
             html = html.replace(/^[\*\-•]\s+(.+)$/gm, '<li>$1</li>');
