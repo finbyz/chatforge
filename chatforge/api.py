@@ -13,6 +13,7 @@ import frappe
 from frappe import _
 from frappe.rate_limiter import rate_limit
 from frappe.utils import cint
+from frappe.utils.html_utils import sanitize_html
 import json
 import re
 import requests
@@ -477,6 +478,11 @@ def save_message_batch(session_name, messages):
         now = now_datetime()
         
         for msg in messages:
+            # this insert skips the ORM, so clean HTML here as a document save would
+            content = str(msg["content"] or "")
+            if "<" in content or ">" in content:
+                content = sanitize_html(content)
+
             # Generate a new random name for the message child record
             # Conversation Message usually doesn't have a specific naming rule, 
             # so we use a hex hash or random string.
@@ -489,7 +495,7 @@ def save_message_batch(session_name, messages):
                 VALUES (%s, %s, %s, %s, %s, 0, 0, %s, %s, %s, %s, %s, %s)
             """, (
                 msg_name, now, now, "Administrator", "Administrator",
-                msg["sender"], msg["content"], now,
+                msg["sender"], content, now,
                 session_name, "messages", "Conversation"
             ))
 
