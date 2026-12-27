@@ -472,9 +472,15 @@
             }
 
             if (!this.state.sessionId) {
-                this.state.sessionId = 'sess_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+                this.state.sessionId = this.newSessionId();
                 this.saveSession();
             }
+        }
+
+        newSessionId() {
+            // whoever has the id can read the chat, so it must not be predictable
+            const bytes = crypto.getRandomValues(new Uint8Array(16));
+            return 'sess_' + Date.now() + '_' + Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
         }
 
         saveConfig() {
@@ -935,7 +941,7 @@
             }
 
             // Generate new session
-            this.state.sessionId = 'sess_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            this.state.sessionId = this.newSessionId();
             this.saveSession();
 
             // Show welcome again
