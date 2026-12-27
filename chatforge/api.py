@@ -224,6 +224,9 @@ def get_active_config():
 # limit each chat session, and cap the total per IP (site-wide for the website) to bound AI cost.
 MAX_QUERY_CHARS = 2000
 MAX_HISTORY_TURNS = 20
+# the history comes from the browser and is sent to the model, so its size is a cost limit
+MAX_TURN_CHARS = 6000
+MAX_HISTORY_CHARS = 30000
 
 
 def _prepare_turn(token, session_id, query, history, page_url):
@@ -253,7 +256,21 @@ def _prepare_turn(token, session_id, query, history, page_url):
             chat_history = []
     if not isinstance(chat_history, list):
         chat_history = []
-    return config, session_name, chat_history[-MAX_HISTORY_TURNS:]
+    return config, session_name, _bounded_history(chat_history)
+
+
+def _bounded_history(turns):
+    """The newest turns that are well formed and fit the size limits, oldest first."""
+    kept, size = [], 0
+    for turn in reversed(turns[-MAX_HISTORY_TURNS:]):
+        if not isinstance(turn, dict) or not isinstance(turn.get("content"), str):
+            continue
+        content = turn["content"][:MAX_TURN_CHARS]
+        size += len(content)
+        if size > MAX_HISTORY_CHARS:
+            break
+        kept.append({"role": turn.get("role", "user"), "content": content})
+    return kept[::-1]
 
 
 def _finish_turn(config, session_name, query, ai_response):
