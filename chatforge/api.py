@@ -476,8 +476,13 @@ def save_message_batch(session_name, messages):
         from frappe.utils import now_datetime
         
         now = now_datetime()
-        
-        for msg in messages:
+        # number the rows: chats are read back in idx order
+        last_idx = frappe.db.sql(
+            "SELECT MAX(idx) FROM `tabConversation Message` WHERE parent = %s AND parenttype = 'Conversation'",
+            (session_name,),
+        )[0][0] or 0
+
+        for idx, msg in enumerate(messages, start=last_idx + 1):
             # this insert skips the ORM, so clean HTML here as a document save would
             content = str(msg["content"] or "")
             if "<" in content or ">" in content:
@@ -492,9 +497,9 @@ def save_message_batch(session_name, messages):
                 INSERT INTO `tabConversation Message` 
                 (name, creation, modified, modified_by, owner, docstatus, idx, 
                  sender, content, timestamp, parent, parentfield, parenttype)
-                VALUES (%s, %s, %s, %s, %s, 0, 0, %s, %s, %s, %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, 0, %s, %s, %s, %s, %s, %s, %s)
             """, (
-                msg_name, now, now, "Administrator", "Administrator",
+                msg_name, now, now, "Administrator", "Administrator", idx,
                 msg["sender"], content, now,
                 session_name, "messages", "Conversation"
             ))
