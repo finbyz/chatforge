@@ -581,6 +581,15 @@ def _agent_supports_fast_path(agent_doc):
     )
 
 
+# Visitors chat with the agent running as Administrator, so only these tools may run for them.
+# Site config `chatforge_public_tools` (list of AI Tool names and tool names) adds more.
+PUBLIC_TOOLS = ("Create CRM Lead", "Create Chatbot Lead", "create_crm_lead", "create_chatbot_lead")
+
+
+def _public_tools():
+    return set(PUBLIC_TOOLS) | set(frappe.conf.get("chatforge_public_tools") or [])
+
+
 def _system_prompt(agent_doc):
     parts = [
         (m.content or "").strip()
@@ -708,7 +717,8 @@ def _stream_reply(config, query, session_id=None, chat_history=None):
         if not _agent_supports_fast_path(agent_doc):
             raise ValueError(f"AI Agent type {agent_doc.agent_type} uses the agent loop")
         service = agent_doc.agent_service
-        tools = [t for t in service.get_tools() if t.name != "kb_search"]
+        allowed = _public_tools()
+        tools = [t for t in service.get_tools() if t.name != "kb_search" and t.name in allowed]
         llm = service.get_llm()
         model = llm.bind_tools(tools) if tools else llm
         tools_by_name = {t.name: t for t in tools}
@@ -780,6 +790,13 @@ def _call_ai_agent_legacy(config, query, session_id=None, chat_history=None):
         # Get the linked AI Agent
         agent_doc = frappe.get_doc("AI Agent", config.ai_agent)
         
+        extra = [row.tool for row in agent_doc.get("tools") or [] if row.tool not in _public_tools()]
+        if extra:
+            frappe.log_error(
+                f"AI Agent {config.ai_agent} has tools a visitor may not run: {', '.join(extra)}", "Chatbot SaaS"
+            )
+            return "I'm having trouble with the AI service. Please try again later."
+
         # Get AgentService instance (handles KB, system prompts, tools automatically)
         agent_service = agent_doc.agent_service
         
