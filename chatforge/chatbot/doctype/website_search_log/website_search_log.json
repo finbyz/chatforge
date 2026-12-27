@@ -11,6 +11,7 @@
   "visitor_ip",
   "results_count",
   "session_id",
+  "user_fingerprint",
   "ai_summary",
   "ai_results"
  ],
@@ -40,6 +41,11 @@
    "label": "Session ID"
   },
   {
+   "fieldname": "user_fingerprint",
+   "fieldtype": "Data",
+   "label": "Browser Fingerprint"
+  },
+  {
    "fieldname": "ai_summary",
    "fieldtype": "Small Text",
    "label": "AI Summary"
@@ -54,7 +60,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-06-17 05:54:50.512991",
+ "modified": "2026-12-27 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Chatbot",
  "name": "Website Search Log",

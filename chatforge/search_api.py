@@ -132,12 +132,17 @@ def _truthy(value):
     return bool(value)
 
 
+def _log_has_fingerprint():
+    """False until the site is migrated to the version that adds the field."""
+    return frappe.get_meta("Website Search Log").has_field("user_fingerprint")
+
+
 def _search_log_filters(query, fingerprint=None):
     user = frappe.session.user
     ip = frappe.local.request_ip if hasattr(frappe.local, "request_ip") else ""
 
     filters = {"query": query}
-    if fingerprint:
+    if fingerprint and _log_has_fingerprint():
         filters["user_fingerprint"] = fingerprint
     elif user != "Guest":
         filters["owner"] = user
@@ -596,7 +601,7 @@ def get_recent_history(fingerprint=None, limit=5):
         
         filters = {}
         fingerprint = _text_or_none(fingerprint)
-        if fingerprint:
+        if fingerprint and _log_has_fingerprint():
             filters["user_fingerprint"] = fingerprint
         elif user != "Guest":
             filters["owner"] = user
