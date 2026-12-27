@@ -1,5 +1,5 @@
 /**
- * Kersten UK — AI-Powered Website Search Overlay
+ * AI-Powered Website Search Overlay
  * Premium consultant-style UI inspired by Claude/ChatGPT
  * Hooks into the Frappe navbar search — website pages only
  */
@@ -13,8 +13,8 @@ class ChatforgeSearch {
         this._statusTimer = null;
         this._statusIdx = 0;
         this._statusMsgs = [
-            'Searching Kersten UK...',
-            'Consulting our product range...',
+            'Searching our website...',
+            'Looking through our pages...',
             'Gathering the best matches...',
             'Almost done...',
             'One last tweak...',
@@ -103,7 +103,7 @@ class ChatforgeSearch {
                             type="text"
                             id="cf-search-input"
                             class="cf-search-input"
-                            placeholder="Ask our AI — e.g. best sweeper for winter maintenance..."
+                            placeholder="Ask our AI..."
                             autocomplete="off"
                             spellcheck="false"
                             aria-label="AI search input"
@@ -151,7 +151,7 @@ class ChatforgeSearch {
                             </div>
                             <div class="cf-status-bar">
                                 <div class="cf-status-dot"></div>
-                                <span id="cf-status-text" class="cf-status-text">Searching Kersten UK...</span>
+                                <span id="cf-status-text" class="cf-status-text">Searching our website...</span>
                             </div>
                         </div>
 
@@ -161,7 +161,7 @@ class ChatforgeSearch {
                                 <span id="cf-consultant-avatar" class="cf-consultant-avatar"></span>
                                 <span class="cf-consultant-kicker">
                                     <span class="cf-consultant-dot"></span>
-                                    Kersten Expert
+                                    ${this.escHtml(this.config.bot_name || 'AI Assistant')}
                                 </span>
                             </div>
                             <div id="cf-consultant-answer" class="cf-consultant-answer"></div>
@@ -543,7 +543,7 @@ class ChatforgeSearch {
         if (avatar) {
             this.consultantAvatar.innerHTML = `<img src="${this.escHtml(avatar)}" alt="">`;
         } else {
-            this.consultantAvatar.textContent = 'K';
+            this.consultantAvatar.textContent = ((this.config && this.config.bot_name) || 'A').charAt(0).toUpperCase();
         }
     }
 
