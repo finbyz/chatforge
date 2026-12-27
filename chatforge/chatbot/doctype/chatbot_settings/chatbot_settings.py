@@ -249,7 +249,7 @@ def _get_public_url(url, timeout, max_redirects=3):
     raise ValueError("Too many redirects")
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def fetch_sitemap_urls(docname, sitemap_url):
     """Fetch URLs from sitemap and populate sitemap_urls child table.
 
@@ -338,7 +338,7 @@ def fetch_sitemap_urls(docname, sitemap_url):
         return {"success": False, "error": str(e)}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def process_selected_urls(docname):
     """Process selected URLs from sitemap_urls child table (needs write access to the settings)."""
     if docname and frappe.db.exists("Chatbot Settings", docname):
