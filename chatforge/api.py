@@ -245,8 +245,16 @@ def _prepare_turn(token, session_id, query, history, page_url):
     if not config:
         return {"success": False, "response": "Invalid token."}
 
+    owner = frappe.db.get_value("Conversation", session_id, "bot_settings")
+    if owner and owner != config.name:
+        return {"success": False, "response": "Invalid request."}
+
+    # only a web address is kept: it is copied onto the Lead
+    if not (isinstance(page_url, str) and page_url.startswith(("http://", "https://"))):
+        page_url = None
+
     # Ensure session exists (Hardened for concurrency)
-    session_name = ensure_session(session_id, config.name, page_url)
+    session_name = ensure_session(session_id, config.name, page_url and page_url[:500])
 
     chat_history = []
     if history:

@@ -395,7 +395,7 @@ def save_crm_lead(
         if company:
             lead.company = company
         if page_url and lead.meta.has_field("source_web_page"):
-            lead.source_web_page = page_url
+            lead.source_web_page = page_url[:140]
         if conversation and lead.meta.has_field("custom_conversation"):
             lead.custom_conversation = conversation
         _append_note(lead, note)
