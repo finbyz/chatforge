@@ -149,6 +149,12 @@ def _is_session_id(value):
     return isinstance(value, str) and bool(SESSION_ID.fullmatch(value))
 
 
+def _origin_allowed(token):
+    """The bot's Allowed Domains, as get_config applies them. Without a web request (tests, console)
+    there is nothing to check."""
+    return not getattr(frappe.local, "request", None) or validate_domain(token)[0]
+
+
 def get_config_doc(token):
     """
     Get the full Chatbot Settings document for a token.
@@ -244,6 +250,8 @@ def _prepare_turn(token, session_id, query, history, page_url):
     config = get_config_doc(token)
     if not config:
         return {"success": False, "response": "Invalid token."}
+    if not _origin_allowed(token):
+        return {"success": False, "response": "This website is not allowed to use this chatbot."}
 
     owner = frappe.db.get_value("Conversation", session_id, "bot_settings")
     if owner and owner != config.name:
@@ -394,7 +402,7 @@ def get_history(token=None, session_id=None, limit=50):
         return []
     
     config = get_config_doc(token)
-    if not config:
+    if not config or not _origin_allowed(token):
         return []
     
     # Only return a conversation that belongs to this token's bot
