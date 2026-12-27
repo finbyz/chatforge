@@ -6,6 +6,8 @@ from urllib.parse import urlparse
 from frappe import _
 from frappe.rate_limiter import rate_limit
 
+from chatforge.visitor import by_visitor
+
 MAX_QUERY_CHARS = 500
 
 BAD_SUMMARY_MARKERS = ('"results":', "'results':", "results=[", '"ai_summary":')
@@ -443,6 +445,7 @@ def _parse_agent_payload(payload):
 
 
 @frappe.whitelist(allow_guest=True)
+@by_visitor
 @rate_limit(limit=60, seconds=60 * 60)
 def search(query=None, fingerprint=None, session_id=None, use_cache=False):
     """
@@ -584,6 +587,7 @@ def search(query=None, fingerprint=None, session_id=None, use_cache=False):
 # fast_search removed — single AI request with animated status messages is used instead
 
 @frappe.whitelist(allow_guest=True)
+@by_visitor
 def get_recent_history(fingerprint=None, limit=5):
     """Fetches the last unique queries for the current user/IP/fingerprint"""
     try:
@@ -625,6 +629,7 @@ def get_recent_history(fingerprint=None, limit=5):
         return {"success": False, "history": []}
 
 @frappe.whitelist(allow_guest=True)
+@by_visitor
 def get_client_ip():
     """Returns the client's IP address for fingerprinting"""
     ip = frappe.local.request_ip if hasattr(frappe.local, 'request_ip') else "127.0.0.1"

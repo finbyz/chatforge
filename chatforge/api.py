@@ -19,6 +19,7 @@ import re
 import requests
 from urllib.parse import urlparse
 
+from chatforge.visitor import by_visitor
 
 # ═══════════════════════════════════════════════════════════════════════════
 # HELPER FUNCTIONS
@@ -227,8 +228,9 @@ def get_active_config():
     return settings
 
 
-# Website visitors reach this through the Next.js proxy, so they all share one request IP:
-# limit each chat session, and cap the total per IP (site-wide for the website) to bound AI cost.
+# Limits: each chat session, each visitor address (see chatforge.visitor for visitors who come
+# through the website's proxy), and all visitors of one bot together, to bound AI cost.
+MAX_PER_BOT_HOUR = 2000
 MAX_QUERY_CHARS = 2000
 MAX_HISTORY_TURNS = 20
 # the history comes from the browser and is sent to the model, so its size is a cost limit
@@ -308,8 +310,10 @@ def _finish_turn(config, session_name, query, ai_response):
 
 
 @frappe.whitelist(allow_guest=True)
+@by_visitor
 @rate_limit(key="session_id", limit=30, seconds=10 * 60)
 @rate_limit(limit=300, seconds=60 * 60)
+@rate_limit(key="token", limit=MAX_PER_BOT_HOUR, seconds=60 * 60, ip_based=False)
 def send_message(token=None, session_id=None, query=None, history=None, page_url=None):
     """
     Process a user message through the AI Agent.
@@ -350,8 +354,10 @@ STREAM_HEADERS = {
 
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
+@by_visitor
 @rate_limit(key="session_id", limit=30, seconds=10 * 60)
 @rate_limit(limit=300, seconds=60 * 60)
+@rate_limit(key="token", limit=MAX_PER_BOT_HOUR, seconds=60 * 60, ip_based=False)
 def send_message_stream(token=None, session_id=None, query=None, history=None, page_url=None):
     """Same as send_message, but the reply is streamed as it is written.
 
