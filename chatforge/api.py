@@ -10,13 +10,11 @@ Production-ready endpoints with:
 """
 
 import frappe
-from frappe import _
 from frappe.rate_limiter import rate_limit
 from frappe.utils import cint
 from frappe.utils.html_utils import sanitize_html
 import json
 import re
-import requests
 from urllib.parse import urlparse
 
 from chatforge.visitor import by_visitor
@@ -880,71 +878,3 @@ Current user message: {query}"""
         if hasattr(frappe.local, 'chatbot_conversation'):
             delattr(frappe.local, 'chatbot_conversation')
         frappe.set_user(original_user)
-
-
-def sync_leads_to_webhooks():
-    """
-    Scheduled job (runs every few minutes) to sync unsent leads to 
-    the project's lead_webhook_url if configured.
-    """
-    try:
-        # Get all leads that haven't been sent to a webhook yet
-        unsent_leads = frappe.get_all(
-            "Chatbot Lead",
-            filters={"issent_to_webhook": 0},
-            fields=["name", "full_name", "email", "company_name", "notes", "bot_settings"],
-            limit=20
-        )
-        
-        if not unsent_leads:
-            return
-            
-        settings_cache = {} # Cache bot settings to avoid redundant DB calls
-        
-        for lead in unsent_leads:
-            try:
-                # 1. Get Webhook URL for this lead's project
-                bot_name = lead.bot_settings
-                if bot_name not in settings_cache:
-                    settings_cache[bot_name] = frappe.db.get_value(
-                        "Chatbot Settings", bot_name, "lead_webhook_url"
-                    )
-                
-                webhook_url = settings_cache[bot_name]
-                
-                # 2. Silently skip if no webhook is configured
-                if not webhook_url:
-                    continue
-                
-                # 3. Prepare payload
-                payload = {
-                    "lead_id": lead.name,
-                    "full_name": lead.full_name,
-                    "email": lead.email,
-                    "company_name": lead.company_name,
-                    "notes": lead.notes,
-                    "event": "new_lead",
-                    "timestamp": frappe.utils.now()
-                }
-                
-                # 4. Attempt to send
-                response = requests.post(webhook_url, json=payload, timeout=10)
-                
-                # 5. On success, mark as sent
-                if 200 <= response.status_code < 300:
-                    frappe.db.set_value("Chatbot Lead", lead.name, "issent_to_webhook", 1)
-                    frappe.db.commit()
-                else:
-                    # Log failure but continue with next lead
-                    frappe.log_error(
-                        f"Webhook failure ({lead.name}): HTTP {response.status_code}\n{response.text}",
-                        "Chatbot Lead Sync"
-                    )
-                    
-            except Exception as e:
-                # Silently skip network errors/timeouts to retry in next cycle
-                frappe.log_error(f"Lead sync error for {lead.name}: {str(e)}", "Chatbot Lead Sync")
-                continue
-                
-    except Exception as e:
-        frappe.log_error(f"Major Lead Sync Error: {str(e)}\n{frappe.get_traceback()}", "Chatbot Lead Sync")

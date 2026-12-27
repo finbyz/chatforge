@@ -16,11 +16,6 @@ from langchain.tools import tool
 
 from chatforge.chatbot import flow_tools, leads
 
-# kept for code that imported them from here
-LEAD_SOURCE = leads.LEAD_SOURCE
-lead_source_field = leads.lead_source_field
-ensure_lead_source = leads.ensure_lead_source
-
 
 @tool("create_crm_lead", return_direct=False)
 def create_crm_lead_tool(

@@ -1,6 +1,5 @@
 # Auto-generated LangChain tool for: extract_content_from_url
 # Module: Chatbot
-from typing import Any
 from langchain.tools import tool
 import requests
 from bs4 import BeautifulSoup

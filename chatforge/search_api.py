@@ -3,7 +3,6 @@ import html as html_lib
 import json
 import re
 from urllib.parse import urlparse
-from frappe import _
 from frappe.rate_limiter import rate_limit
 
 from chatforge.visitor import by_visitor

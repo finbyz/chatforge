@@ -157,12 +157,6 @@ web_include_js = "/assets/chatforge/js/search_overlay.js"
 # ---------------
 
 scheduler_events = {
-    # Webhook sync disabled - uncomment below to re-enable
-    # "cron": {
-    #     "*/5 * * * *": [
-    #         "chatforge.api.sync_leads_to_webhooks"
-    #     ]
-    # },
     # "daily": [
     #     "chatforge.tasks.daily"
     # ],
