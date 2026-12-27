@@ -46,7 +46,7 @@ def create_chatbot_lead_tool(full_name: str, email: str, company_name: str = "")
                 flow_tools._count(ctx)
             if not result.get("existing"):
                 frappe.db.commit()
-        return json.dumps(result)
+        return json.dumps(leads.for_model(result) if in_chat else result)
     except Exception as e:
         frappe.log_error(f"Create Chatbot Lead Error: {str(e)}", "Chatbot SaaS - Create Lead Tool")
         return json.dumps({

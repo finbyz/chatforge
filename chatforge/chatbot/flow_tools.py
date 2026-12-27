@@ -65,8 +65,7 @@ def create_crm_lead(
 	ctx,
 ) -> dict:
 	"""Create a CRM Lead (source Chatbot) from this chat, once you have the visitor's name
-	and email. If a Lead already has that email or phone, the note is added to it instead
-	of making a duplicate. The sales team is notified. Show the visitor the returned message."""
+	and email. The sales team is notified. Show the visitor the returned message."""
 	if _over_limit(ctx):
 		return _limited()
 	result = leads.save_crm_lead(
@@ -74,7 +73,7 @@ def create_crm_lead(
 	)
 	if result.get("success"):
 		_count(ctx)
-	return result
+	return leads.for_model(result)
 
 
 @tool
@@ -92,4 +91,4 @@ def create_chatbot_lead(
 	result = leads.save_chatbot_lead(full_name, email, company_name)
 	if result.get("success"):
 		_count(ctx)
-	return result
+	return leads.for_model(result)

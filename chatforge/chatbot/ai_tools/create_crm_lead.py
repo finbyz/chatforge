@@ -64,7 +64,7 @@ def create_crm_lead_tool(
             if in_chat:
                 flow_tools._count(ctx)
             frappe.db.commit()
-        return json.dumps(result)
+        return json.dumps(leads.for_model(result) if in_chat else result)
     except Exception:
         frappe.log_error(frappe.get_traceback(), "Chatbot - Create CRM Lead Tool")
         return json.dumps({

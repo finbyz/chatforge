@@ -125,7 +125,7 @@ class TestWebsiteBot(IntegrationTestCase):
 		second = self.sent[1]["messages"]
 		self.assertEqual(second[-2]["tool_calls"][0]["function"]["name"], "create_crm_lead")
 		self.assertEqual((second[-1]["role"], second[-1]["tool_call_id"]), ("tool", "call_0"))
-		self.assertEqual(json.loads(second[-1]["content"]), saved)
+		self.assertEqual(json.loads(second[-1]["content"]), {"success": True, "message": "Thank you, Test!"})
 		self.assertEqual(len(self._calls()), 2)
 
 	def test_chatbot_lead_tool_when_chosen(self):

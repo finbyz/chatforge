@@ -49,8 +49,7 @@ CRM_LEAD_TOOL = {
 		"name": "create_crm_lead",
 		"description": (
 			"Create a CRM Lead (source Chatbot) from this chat, once you have the visitor's name and "
-			"email. If a Lead already has that email or phone, the note is added to it instead of "
-			"making a duplicate. The sales team is notified. Show the visitor the returned message."
+			"email. The sales team is notified. Show the visitor the returned message."
 		),
 		"parameters": {
 			"type": "object",
@@ -335,7 +334,7 @@ def _run_tool(call, config, conversation) -> dict:
 		if result.get("success"):
 			flow_tools._count(ctx)
 			frappe.db.commit()  # the lead is kept even if the rest of the reply fails
-		return result
+		return leads.for_model(result)
 	except Exception:
 		frappe.log_error(title=f"Chatbot tool {name} failed", message=frappe.get_traceback())
 		return {"success": False, "error": "Tool error: the action could not be completed"}

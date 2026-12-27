@@ -305,6 +305,11 @@ def notify_sales(lead, existing):
         frappe.log_error(frappe.get_traceback(), "Chatbot - Lead notification")
 
 
+def for_model(result):
+    """The part of a result the public chat model may see: no Lead name, nor whether it existed."""
+    return {key: result[key] for key in ("success", "error", "message") if key in result}
+
+
 def _refusal(error, message):
     return {"success": False, "error": error, "message": message}
 
@@ -411,13 +416,8 @@ def save_crm_lead(
         "existing": bool(existing),
         "email": email,
         "conversation": conversation,
-        "message": (
-            f"Thanks {first}! We already have your details on file and I've passed this "
-            "conversation on. Our team will be in touch shortly."
-            if existing
-            else f"Thank you, {first}! I've passed your details to our team. "
-            f"They'll reach out to you at {email} shortly."
-        ),
+        # the same words for a known and a new email: a visitor must not learn who is in the CRM
+        "message": f"Thank you, {first}! I've passed your details to our team. They'll reach out to you at {email} shortly.",
     }
 
 
@@ -436,13 +436,15 @@ def save_chatbot_lead(full_name, email, company_name="", bot_settings=None, conv
             "I'm having trouble saving your information. Please contact us directly.",
         )
     first = full_name.split()[0]
+    # the same words for a known and a new email
+    saved = f"Thank you, {first}! I've saved your details. Our team will reach out to you at {email}."
     existing = frappe.db.exists("Chatbot Lead", {"email": email, "bot_settings": bot_settings})
     if existing:
         return {
             "success": True,
             "lead_name": existing,
             "existing": True,
-            "message": f"Thanks {first}! We already have your information on file. Our team will be in touch soon!",
+            "message": saved,
         }
     lead = frappe.get_doc(
         {
@@ -459,5 +461,5 @@ def save_chatbot_lead(full_name, email, company_name="", bot_settings=None, conv
         "success": True,
         "lead_name": lead.name,
         "existing": False,
-        "message": f"Thank you, {first}! I've saved your details. Our team will reach out to you at {email}.",
+        "message": saved,
     }

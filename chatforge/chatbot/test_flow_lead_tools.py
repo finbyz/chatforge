@@ -24,14 +24,17 @@ class TestFlowLeadTools(IntegrationTestCase):
 		with patch.object(leads, "notify_sales") as notify:
 			first = flow_tools.create_crm_lead.func("Flow Test", EMAIL, "Acme", f"{phone[:6]} {phone[6:]}", "Wants ERP", ctx=ctx())
 			self.assertTrue(first["success"], first)
-			self.assertFalse(first["existing"])
-			lead = frappe.get_doc("Lead", first["lead"])
+			self.assertNotIn("lead", first)
+			name = frappe.db.get_value("Lead", {"email_id": EMAIL}, order_by="creation desc")
+			lead = frappe.get_doc("Lead", name)
 			self.assertEqual(lead.mobile_no, phone)
 			# another email, same phone: the note goes on the same Lead
 			second = flow_tools.create_crm_lead.func("Flow Test", "other-" + EMAIL, phone=phone, ctx=ctx())
-		self.assertEqual((second["lead"], second["existing"]), (first["lead"], True))
+		# the visitor cannot tell a known contact from a new one
+		self.assertEqual(second["message"].replace("other-", ""), first["message"])
+		self.assertFalse(frappe.db.exists("Lead", {"email_id": "other-" + EMAIL}))
 		self.assertEqual(notify.call_count, 2)
-		self.assertEqual(len(frappe.get_doc("Lead", first["lead"]).notes), 2)
+		self.assertEqual(len(frappe.get_doc("Lead", name).notes), 2)
 
 	def test_shared_placeholder_phone_does_not_merge(self):
 		for i in range(2):
@@ -75,7 +78,8 @@ class TestFlowLeadTools(IntegrationTestCase):
 		lead = frappe.get_doc({"doctype": "Lead", "lead_name": "Existing Person", "email_id": email}).insert()
 		with patch.object(leads, "notify_sales"):
 			result = flow_tools.create_crm_lead.func("Someone Else", email, "Evil Corp", "+919999999999", "hi", ctx=ctx())
-		self.assertTrue(result["existing"], result)
+		self.assertTrue(result["success"], result)
+		self.assertNotIn("existing", result)
 		lead.reload()
 		self.assertFalse(lead.mobile_no)
 		self.assertNotEqual(lead.company_name, "Evil Corp")
