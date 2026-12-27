@@ -12,7 +12,9 @@ Production-ready endpoints with:
 import frappe
 from frappe import _
 from frappe.rate_limiter import rate_limit
+from frappe.utils import cint
 import json
+import re
 import requests
 from urllib.parse import urlparse
 
@@ -138,11 +140,22 @@ def validate_domain(token):
     return False, config_name, f"Domain {request_domain} not allowed"
 
 
+# chat ids are made in the browser: only a plain string may be used to look one up, because
+# Frappe reads a JSON object or list from the request as filters that match any record
+SESSION_ID = re.compile(r"[A-Za-z0-9_.:-]{1,140}")
+
+
+def _is_session_id(value):
+    return isinstance(value, str) and bool(SESSION_ID.fullmatch(value))
+
+
 def get_config_doc(token):
     """
     Get the full Chatbot Settings document for a token.
     Uses ignore_permissions=True because requests are from Guest users.
     """
+    if not isinstance(token, str):
+        return None
     config_name = frappe.get_value("Chatbot Settings", {"api_token": token, "enabled": 1}, "name")
     if not config_name:
         return None
@@ -220,6 +233,8 @@ def _prepare_turn(token, session_id, query, history, page_url):
     """
     if not token or not session_id or not query:
         return {"success": False, "response": "Missing parameters."}
+    if not _is_session_id(session_id) or not isinstance(query, str):
+        return {"success": False, "response": "Invalid request."}
     if len(query) > MAX_QUERY_CHARS:
         return {"success": False, "response": f"Please keep your message under {MAX_QUERY_CHARS} characters."}
 
@@ -350,7 +365,7 @@ def get_history(token=None, session_id=None, limit=50):
     """
     Get chat history for a session.
     """
-    if not token or not session_id:
+    if not token or not _is_session_id(session_id):
         return []
     
     config = get_config_doc(token)
@@ -364,7 +379,7 @@ def get_history(token=None, session_id=None, limit=50):
     session = frappe.get_doc("Conversation", session_id)
     
     messages = []
-    for msg in session.messages[-int(limit):]:
+    for msg in session.messages[-min(max(cint(limit) or 50, 1), 200):]:
         messages.append({
             "content": msg.content,
             "sender": msg.sender,
