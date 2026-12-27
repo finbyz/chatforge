@@ -577,7 +577,7 @@ class ChatforgeSearch {
                </div>`;
 
         return `
-            <a href="${this.escAttr(item.url || '#')}" class="cf-search-item" role="listitem">
+            <a href="${this.escAttr(this.safeUrl(item.url) || '#')}" class="cf-search-item" role="listitem">
                 ${thumb}
                     <div class="cf-item-content">
                         <div class="cf-item-badge">${this.escHtml(item.doctype || 'Page')}</div>
@@ -602,6 +602,12 @@ class ChatforgeSearch {
         return this.escHtml(s).replace(/`/g, '&#096;');
     }
 
+    safeUrl(url) {
+        // never javascript: or data: links, the results come from the model
+        const clean = String(url || '').replace(/[\u0000-\u0020]/g, '');
+        return /^https?:/i.test(clean) || !/^[a-z][a-z0-9+.-]*:/i.test(clean) ? String(url || '') : '';
+    }
+
     normalizeText(s) {
         return String(s || '')
             .toLowerCase()
@@ -621,7 +627,7 @@ class ChatforgeSearch {
             return title && (title === needle || title.includes(needle) || needle.includes(title));
         });
 
-        return match && match.url ? match.url : '';
+        return match && match.url ? this.safeUrl(match.url) : '';
     }
 
     getHighlightTerms(query) {
