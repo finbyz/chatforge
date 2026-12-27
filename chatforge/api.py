@@ -464,6 +464,10 @@ def ensure_session(session_id, settings_name, page_url=None):
     try:
         session = frappe.get_doc(session_data)
         session.insert(ignore_permissions=True)
+        frappe.db.set_value(
+            "Chatbot Settings", settings_name, "total_sessions",
+            frappe.db.count("Conversation", {"bot_settings": settings_name}), update_modified=False,
+        )
         frappe.db.commit() # Essential call to lock the name for other threads
         return session_id
     except frappe.exceptions.DuplicateEntryError:
