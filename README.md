@@ -44,7 +44,8 @@ On Frappe 16 with FinByzAI, Chatforge also adds to the hub:
 {
   "chatforge_knowledge_source": "flow",
   "chatforge_flow_knowledge_base": "<name of your Flow knowledge base>",
-  "chatforge_flow_model": "<optional model, default anthropic/claude-haiku-5-5>"
+  "chatforge_flow_model": "<optional model, default anthropic/claude-haiku-5-5>",
+  "chatforge_trusted_proxies": ["<optional: address of a website server that passes chat requests on and sets X-Real-IP>"]
 }
 ```
 
