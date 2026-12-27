@@ -9,11 +9,12 @@
 # the record name, so both the record name and this filename have to stay as they are.
 
 import json
+from types import SimpleNamespace
 
 import frappe
 from langchain.tools import tool
 
-from chatforge.chatbot import leads
+from chatforge.chatbot import flow_tools, leads
 
 # kept for code that imported them from here
 LEAD_SOURCE = leads.LEAD_SOURCE
@@ -51,14 +52,23 @@ def create_crm_lead_tool(
     """
     try:
         conversation = getattr(frappe.local, "chatbot_conversation", None)
-        result = leads.save_crm_lead(full_name, email, company_name, phone, summary, conversation)
+        # in a public chat: the same caps as the other lead tools, and no edits to an existing Lead
+        in_chat = bool(getattr(frappe.local, "chatbot_bot_settings", None))
+        ctx = SimpleNamespace(session_id=conversation or "no-conversation")
+        if in_chat and flow_tools._over_limit(ctx):
+            return json.dumps(flow_tools._limited())
+        result = leads.save_crm_lead(
+            full_name, email, company_name, phone, summary, conversation, fill_existing=not in_chat
+        )
         if result.get("success"):
+            if in_chat:
+                flow_tools._count(ctx)
             frappe.db.commit()
         return json.dumps(result)
     except Exception as e:
         frappe.log_error(frappe.get_traceback(), "Chatbot - Create CRM Lead Tool")
         return json.dumps({
             "success": False,
-            "error": str(e),
+            "error": "The lead could not be saved",
             "message": "I hit a problem saving your details. Please try again, or email us directly.",
         })
