@@ -748,9 +748,9 @@ def _stream_reply(config, query, session_id=None, chat_history=None):
                 tool = tools_by_name.get(call.get("name"))
                 try:
                     result = tool.invoke(call.get("args") or {}) if tool else f"Unknown tool {call.get('name')}"
-                except Exception as e:
+                except Exception:
                     frappe.log_error(f"Chatbot tool {call.get('name')} failed\n{frappe.get_traceback()}", "Chatbot SaaS")
-                    result = f"Tool error: {e}"
+                    result = "Tool error: the action could not be completed"
                 messages.append(ToolMessage(content=str(result), tool_call_id=call.get("id") or call.get("name") or "tool"))
     finally:
         for attr in ("chatbot_bot_settings", "chatbot_conversation"):

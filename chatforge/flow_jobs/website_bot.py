@@ -336,9 +336,9 @@ def _run_tool(call, config, conversation) -> dict:
 			flow_tools._count(ctx)
 			frappe.db.commit()  # the lead is kept even if the rest of the reply fails
 		return result
-	except Exception as exc:
+	except Exception:
 		frappe.log_error(title=f"Chatbot tool {name} failed", message=frappe.get_traceback())
-		return {"success": False, "error": f"Tool error: {exc}"}
+		return {"success": False, "error": "Tool error: the action could not be completed"}
 
 
 def copy_prompt_from_agent(settings_name: str) -> dict:
