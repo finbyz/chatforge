@@ -297,9 +297,11 @@ def _finish_turn(config, session_name, query, ai_response):
             {"content": query, "sender": "User"},
             {"content": str(ai_response), "sender": "Bot"}
         ])
-        frappe.db.set_value("Chatbot Settings", config.name, {
-            "total_messages": (config.total_messages or 0) + 2
-        }, update_modified=False)
+        # counted in the database, so chats that finish together are all counted
+        frappe.db.sql(
+            "UPDATE `tabChatbot Settings` SET total_messages = IFNULL(total_messages, 0) + 2 WHERE name = %s",
+            (config.name,),
+        )
         frappe.db.commit()
     except Exception as e:
         frappe.log_error(f"Post-AI update error: {str(e)}", "Chatbot SaaS")
