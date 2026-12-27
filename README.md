@@ -45,9 +45,15 @@ On Frappe 16 with FinByzAI, Chatforge also adds to the hub:
   "chatforge_knowledge_source": "flow",
   "chatforge_flow_knowledge_base": "<name of your Flow knowledge base>",
   "chatforge_flow_model": "<optional model, default anthropic/claude-haiku-5-5>",
-  "chatforge_trusted_proxies": ["<optional: address of a website server that passes chat requests on and sets X-Real-IP>"]
+  "chatforge_trusted_proxies": ["<optional: address of a website server that passes chat requests on and sets X-Real-IP>"],
+  "chatforge_messages_per_hour": 10,
+  "chatforge_messages_per_day": 50,
+  "chatforge_bot_messages_per_hour": 100
 }
 ```
+
+The three message limits are optional: how many messages one visitor may send in an hour and in a day,
+and how many all visitors of one bot may send in an hour. The values shown are the defaults.
 
 The website bot uses the System Prompt of your first enabled Chatbot Settings (or its AI Agent's system
 message) as its instructions. Without a knowledge base name or instructions it is not declared.

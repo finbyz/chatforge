@@ -17,7 +17,7 @@ import json
 import re
 from urllib.parse import urlparse
 
-from chatforge.visitor import by_visitor
+from chatforge.visitor import by_visitor, over_message_limit
 
 # ═══════════════════════════════════════════════════════════════════════════
 # HELPER FUNCTIONS
@@ -226,9 +226,16 @@ def get_active_config():
     return settings
 
 
-# Limits: each chat session, each visitor address (see chatforge.visitor for visitors who come
-# through the website's proxy), and all visitors of one bot together, to bound AI cost.
-MAX_PER_BOT_HOUR = 2000
+# How many messages a visitor may send is in chatforge.visitor. The rate_limit on the two send
+# methods only stops floods.
+LIMIT_REACHED = {
+    "chatforge_messages_per_hour": "You've reached the chat limit for this hour. Please try again a little later, "
+    "or use our contact page and our team will help you.",
+    "chatforge_messages_per_day": "You've reached the chat limit for today. Please use our contact page and our "
+    "team will help you.",
+    "chatforge_bot_messages_per_hour": "Our chat is very busy right now. Please try again a little later, or use "
+    "our contact page and our team will help you.",
+}
 MAX_QUERY_CHARS = 2000
 MAX_HISTORY_TURNS = 20
 # the history comes from the browser and is sent to the model, so its size is a cost limit
@@ -257,6 +264,10 @@ def _prepare_turn(token, session_id, query, history, page_url):
     owner = frappe.db.get_value("Conversation", session_id, "bot_settings")
     if owner and owner != config.name:
         return {"success": False, "response": "Invalid request."}
+
+    limit = over_message_limit(config.name)
+    if limit:
+        return {"success": False, "response": LIMIT_REACHED[limit]}
 
     # only a web address is kept: it is copied onto the Lead
     if not (isinstance(page_url, str) and page_url.startswith(("http://", "https://"))):
@@ -309,9 +320,7 @@ def _finish_turn(config, session_name, query, ai_response):
 
 @frappe.whitelist(allow_guest=True)
 @by_visitor
-@rate_limit(key="session_id", limit=30, seconds=10 * 60)
 @rate_limit(limit=300, seconds=60 * 60)
-@rate_limit(key="token", limit=MAX_PER_BOT_HOUR, seconds=60 * 60, ip_based=False)
 def send_message(token=None, session_id=None, query=None, history=None, page_url=None):
     """
     Process a user message through the AI Agent.
@@ -353,9 +362,7 @@ STREAM_HEADERS = {
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 @by_visitor
-@rate_limit(key="session_id", limit=30, seconds=10 * 60)
 @rate_limit(limit=300, seconds=60 * 60)
-@rate_limit(key="token", limit=MAX_PER_BOT_HOUR, seconds=60 * 60, ip_based=False)
 def send_message_stream(token=None, session_id=None, query=None, history=None, page_url=None):
     """Same as send_message, but the reply is streamed as it is written.
 
