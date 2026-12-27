@@ -5,6 +5,8 @@ from langchain.tools import tool
 import requests
 from bs4 import BeautifulSoup
 
+from chatforge.chatbot.doctype.chatbot_settings.chatbot_settings import _get_public_url
+
 @tool("extract_content_from_url", return_direct=False)
 def extract_content_from_url_tool(url: str) -> str:
     """
@@ -17,9 +19,10 @@ def extract_content_from_url_tool(url: str) -> str:
         str: Text content inside the <main> tag, or an error message if not found.
     """
     try:
-        response = requests.get(url, timeout=10)
+        # public addresses only, checked on every redirect: the URL can come from a chat or a web page
+        response = _get_public_url(url, timeout=10)
         response.raise_for_status()
-    except requests.RequestException as e:
+    except (requests.RequestException, ValueError) as e:
         return f"Error fetching URL: {e}"
 
     soup = BeautifulSoup(response.text, "html.parser")
