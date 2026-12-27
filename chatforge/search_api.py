@@ -4,6 +4,9 @@ import json
 import re
 from urllib.parse import urlparse
 from frappe import _
+from frappe.rate_limiter import rate_limit
+
+MAX_QUERY_CHARS = 500
 
 BAD_SUMMARY_MARKERS = ('"results":', "'results':", "results=[", '"ai_summary":')
 
@@ -114,6 +117,11 @@ def _search_result_limit(settings):
         return min(max(int(settings.website_search_result_limit or 9), 1), 12)
     except Exception:
         return 9
+
+
+def _text_or_none(value):
+    """A plain, short string from the request, else None: an object or list would act as a filter."""
+    return value if isinstance(value, str) and 0 < len(value) <= 140 else None
 
 
 def _truthy(value):
@@ -435,15 +443,18 @@ def _parse_agent_payload(payload):
 
 
 @frappe.whitelist(allow_guest=True)
+@rate_limit(limit=60, seconds=60 * 60)
 def search(query=None, fingerprint=None, session_id=None, use_cache=False):
     """
     API endpoint for the AI-powered website search.
     Invokes the 'Website Search Agent' with the user's query.
     """
-    if not query:
+    if not isinstance(query, str) or not query.strip() or len(query) > MAX_QUERY_CHARS:
         return {"success": False, "ai_summary": "", "results": []}
 
     query = query.strip()
+    fingerprint = _text_or_none(fingerprint)
+    session_id = _text_or_none(session_id)
     search_settings = _get_website_search_settings()
     if not search_settings:
         return {"success": False, "ai_summary": "", "results": [], "disabled": True}
@@ -580,6 +591,7 @@ def get_recent_history(fingerprint=None, limit=5):
         ip = frappe.local.request_ip if hasattr(frappe.local, 'request_ip') else ""
         
         filters = {}
+        fingerprint = _text_or_none(fingerprint)
         if fingerprint:
             filters["user_fingerprint"] = fingerprint
         elif user != "Guest":
